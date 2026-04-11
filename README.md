@@ -1,0 +1,78 @@
+# Demo Task Tracker
+
+Task Tracker on Java with:
+
+- Spring Boot
+- PostgreSQL
+- Liquibase
+- Telegram Bot
+
+Project local Java version:
+
+- `jenv local 21`
+- Gradle also pinned to Java 21 in `gradle.properties`
+
+## Planned commands
+
+- `/start`
+- `/help`
+- `/add <task text>`
+- `/list`
+- `/pending`
+- `/todo`
+- `/done_list`
+- `/done <id>`
+- `/delete <id>`
+- `/clear`
+- `/clear_done`
+- `/stats`
+
+## Run
+
+Primary run mode is Docker Compose.
+
+1. Configure local environment file:
+
+   Project reads settings from `.env.properties`.
+   For Docker run, database host is `demo-postgres`.
+
+2. Start the full stack:
+
+   ```bash
+   docker compose up --build
+   ```
+
+3. Stop the stack:
+
+   ```bash
+   docker compose down
+   ```
+
+## Persistence
+
+PostgreSQL data is stored in a dedicated named Docker volume:
+
+- `demo-postgres-data`
+
+This volume is not deleted on container restart and is not removed by regular `docker compose down`.
+It will be deleted only if you explicitly remove volumes, for example with `docker compose down -v`.
+
+## Bot UX
+
+- Bot replies are in Russian
+- Telegram keyboard buttons are enabled
+- Commands stay in English
+- Responses use friendly formatting and emoji
+
+## Local run without Docker app container
+
+If you want to run only PostgreSQL in Docker and the app from your terminal, change `DB_URL` in `.env.properties` to a host-accessible address first, then run:
+
+```bash
+./gradlew bootRun
+```
+
+## Notes
+
+- The bot currently supports a single Telegram account storage model keyed by `chatId`.
+- The project includes an initial Liquibase changelog for the `tasks` table.

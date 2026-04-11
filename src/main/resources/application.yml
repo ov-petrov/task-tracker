@@ -1,0 +1,29 @@
+spring:
+  config:
+    import: optional:file:.env.properties
+  application:
+    name: demo
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://demo-postgres:5432/task_tracker}
+    username: ${DB_USERNAME:task_user}
+    password: ${DB_PASSWORD:task_password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+telegram:
+  bot:
+    token: ${TELEGRAM_BOT_TOKEN:}
+    username: ${TELEGRAM_BOT_USERNAME:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

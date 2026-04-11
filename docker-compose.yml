@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: demo-postgres
+    environment:
+      POSTGRES_DB: task_tracker
+      POSTGRES_USER: task_user
+      POSTGRES_PASSWORD: task_password
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U task_user -d task_tracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: demo-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env.properties
+    environment:
+      DB_USERNAME: ${DB_USERNAME:-task_user}
+      DB_PASSWORD: ${DB_PASSWORD:-task_password}
+      DB_URL: ${DB_URL:-jdbc:postgresql://demo-postgres:5432/task_tracker}
+
+volumes:
+  postgres-data:
+    name: demo-postgres-data
