@@ -23,10 +23,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
 
       - name: Build and run tests
-        run: ./gradlew -Dorg.gradle.java.home="$JAVA_HOME" clean build --no-daemon
+        run: gradle -Dorg.gradle.java.home="$JAVA_HOME" clean build --no-daemon
