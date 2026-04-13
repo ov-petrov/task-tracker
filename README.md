@@ -68,10 +68,8 @@ GitVerse workflow:
 
 Required GitVerse secrets:
 
-- `REGISTRY`
-- `REGISTRY_USERNAME`
 - `REGISTRY_PASSWORD`
-- `IMAGE_NAME`
+- `REGISTRY_LOGIN`
 - `DEPLOY_HOST`
 - `DEPLOY_USER`
 - `DEPLOY_SSH_KEY`
@@ -80,6 +78,10 @@ Required GitVerse secrets:
 - `DB_PASSWORD`
 - `TELEGRAM_BOT_TOKEN`
 - `TELEGRAM_BOT_USERNAME`
+
+Required GitVerse variables:
+
+- `REGISTRY_URL`
 
 Server prerequisites:
 

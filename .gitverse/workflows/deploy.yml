@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
 
 env:
-  IMAGE_TAG: ${{ secrets.REGISTRY }}/${{ secrets.IMAGE_NAME }}:${{ github.sha }}
-  IMAGE_LATEST: ${{ secrets.REGISTRY }}/${{ secrets.IMAGE_NAME }}:latest
+  IMAGE_TAG: ${{ vars.REGISTRY_URL }}/task-tracker:${{ github.sha }}
+  IMAGE_LATEST: ${{ vars.REGISTRY_URL }}/task-tracker:latest
 
 jobs:
   build-push-deploy:
@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Login to registry
-        run: echo "${{ secrets.REGISTRY_PASSWORD }}" | docker login "${{ secrets.REGISTRY }}" -u "${{ secrets.REGISTRY_USERNAME }}" --password-stdin
+        run: echo "${{ secrets.REGISTRY_PASSWORD }}" | docker login "${{ vars.REGISTRY_URL }}" -u "${{ secrets.REGISTRY_LOGIN }}" --password-stdin
 
       - name: Build Docker image
         run: docker build -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .
@@ -55,6 +55,6 @@ jobs:
         run: |
           ssh -i ~/.ssh/deploy_key "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" "\
             cd ${{ secrets.DEPLOY_PATH }} && \
-            echo '${{ secrets.REGISTRY_PASSWORD }}' | docker login '${{ secrets.REGISTRY }}' -u '${{ secrets.REGISTRY_USERNAME }}' --password-stdin && \
+            echo '${{ secrets.REGISTRY_PASSWORD }}' | docker login '${{ vars.REGISTRY_URL }}' -u '${{ secrets.REGISTRY_LOGIN }}' --password-stdin && \
             docker compose pull && \
             docker compose up -d"
