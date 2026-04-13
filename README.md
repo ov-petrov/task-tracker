@@ -64,7 +64,7 @@ The production deployment mode is Docker Compose on a server.
 GitVerse workflow:
 
 - `.gitverse/workflows/ci.yml` runs the Gradle build and tests manually.
-- `.gitverse/workflows/deploy.yml` builds a Docker image, pushes it to a registry, uploads `docker-compose.prod.yml` to the server, writes the production `.env`, and runs `docker compose up -d`.
+- `.gitverse/workflows/deploy.yml` builds and pushes a Docker image with Kaniko, uploads `docker-compose.prod.yml` to the server, writes the production `.env`, and runs `docker compose up -d`.
 
 Required GitVerse secrets:
 
@@ -82,6 +82,8 @@ Required GitVerse secrets:
 Required GitVerse variables:
 
 - `REGISTRY_URL`
+
+`REGISTRY_URL` should contain the registry host without protocol and without a trailing slash, for example `registry.gitverse.ru`.
 
 Server prerequisites:
 
