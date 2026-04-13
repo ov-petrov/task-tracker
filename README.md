@@ -7,10 +7,10 @@ Task Tracker on Java with:
 - Liquibase
 - Telegram Bot
 
-Project local Java version:
+Project Java version:
 
 - `jenv local 21`
-- Gradle also pinned to Java 21 in `gradle.properties`
+- Gradle toolchain uses Java 21
 
 ## Planned commands
 
@@ -56,6 +56,36 @@ PostgreSQL data is stored in a dedicated named Docker volume:
 
 This volume is not deleted on container restart and is not removed by regular `docker compose down`.
 It will be deleted only if you explicitly remove volumes, for example with `docker compose down -v`.
+
+## Production deployment
+
+The production deployment mode is Docker Compose on a server.
+
+GitVerse workflow:
+
+- `.gitverse/workflows/ci.yml` runs the Gradle build and tests manually.
+- `.gitverse/workflows/deploy.yml` builds a Docker image, pushes it to a registry, uploads `docker-compose.prod.yml` to the server, writes the production `.env`, and runs `docker compose up -d`.
+
+Required GitVerse secrets:
+
+- `REGISTRY`
+- `REGISTRY_USERNAME`
+- `REGISTRY_PASSWORD`
+- `IMAGE_NAME`
+- `DEPLOY_HOST`
+- `DEPLOY_USER`
+- `DEPLOY_SSH_KEY`
+- `DEPLOY_PATH`
+- `DB_USERNAME`
+- `DB_PASSWORD`
+- `TELEGRAM_BOT_TOKEN`
+- `TELEGRAM_BOT_USERNAME`
+
+Server prerequisites:
+
+- Docker with Docker Compose plugin
+- SSH access for `DEPLOY_USER`
+- `DEPLOY_PATH` directory writable by `DEPLOY_USER`
 
 ## Bot UX
 

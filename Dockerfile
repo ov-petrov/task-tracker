@@ -7,7 +7,7 @@ COPY gradle ./gradle
 COPY gradlew ./
 COPY src ./src
 
-RUN ./gradlew clean bootJar --no-daemon -Dorg.gradle.java.home=/opt/java/openjdk
+RUN gradle clean build --no-daemon
 
 FROM eclipse-temurin:21-jre
 
