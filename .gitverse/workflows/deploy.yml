@@ -10,30 +10,24 @@ env:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
-    container:
-      image: gcr.io/kaniko-project/executor:v1.23.2-debug
-      options: --entrypoint /busybox/sh
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure registry credentials
+      - name: Setup Buildah
         run: |
-          mkdir -p /kaniko/.docker
-          AUTH="$(printf "%s:%s" "${{ secrets.REGISTRY_LOGIN }}" "${{ secrets.REGISTRY_PASSWORD }}" | base64 | tr -d '\n')"
-          cat > /kaniko/.docker/config.json <<EOF
-          {"auths":{"${{ vars.REGISTRY_URL }}":{"auth":"$AUTH"}}}
-          EOF
+          sudo apt-get update
+          sudo apt-get install -y buildah
+
+      - name: Login to registry
+        run: echo "${{ secrets.REGISTRY_PASSWORD }}" | buildah login "${{ vars.REGISTRY_URL }}" -u "${{ secrets.REGISTRY_LOGIN }}" --password-stdin
 
       - name: Build and push Docker image
         run: |
-          /kaniko/executor \
-            --context "$PWD" \
-            --dockerfile "$PWD/Dockerfile" \
-            --destination "$IMAGE_TAG" \
-            --destination "$IMAGE_LATEST" \
-            --cache=true
+          buildah --storage-driver vfs bud --isolation chroot --format docker -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .
+          buildah --storage-driver vfs push "$IMAGE_TAG"
+          buildah --storage-driver vfs push "$IMAGE_LATEST"
 
   deploy:
     runs-on: ubuntu-latest
