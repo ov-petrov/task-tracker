@@ -32,7 +32,7 @@ jobs:
           }
           EOF
         env:
-          REGISTRY_URL: ${{ secrets.REGISTRY_URL }}
+          REGISTRY_URL: ${{ vars.REGISTRY_URL }}
           REGISTRY_LOGIN: ${{ secrets.REGISTRY_LOGIN }}
           REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
 
