@@ -22,12 +22,53 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      sing-box:
+        condition: service_started
     environment:
       DB_USERNAME: ${DB_USERNAME:?DB_USERNAME is required}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       DB_URL: ${DB_URL:-jdbc:postgresql://postgres:5432/task_tracker}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN is required}
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:?TELEGRAM_BOT_USERNAME is required}
+      JAVA_TOOL_OPTIONS: "-Dhttp.proxyHost=sing-box -Dhttp.proxyPort=1080 -Dhttps.proxyHost=sing-box -Dhttps.proxyPort=1080 -Dhttp.nonProxyHosts=localhost|127.*|postgres|task-tracker-postgres -Djava.net.preferIPv4Stack=true"
+
+  sing-box:
+    image: ghcr.io/sagernet/sing-box:v1.12.20
+    container_name: task-tracker-sing-box
+    restart: unless-stopped
+    volumes:
+      - ./sing-box/vless-outbound.json:/etc/sing-box/vless-outbound.json:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        test -s /etc/sing-box/vless-outbound.json
+        cat > /etc/sing-box/config.json <<EOF
+        {
+          "log": {
+            "level": "info",
+            "timestamp": true
+          },
+          "inbounds": [
+            {
+              "type": "mixed",
+              "tag": "mixed-in",
+              "listen": "0.0.0.0",
+              "listen_port": 1080
+            }
+          ],
+          "outbounds": [
+            `cat /etc/sing-box/vless-outbound.json`,
+            {
+              "type": "direct",
+              "tag": "direct"
+            }
+          ],
+          "route": {
+            "final": "proxy-out"
+          }
+        }
+        EOF
+        exec sing-box run -c /etc/sing-box/config.json
 
 volumes:
   postgres-data:

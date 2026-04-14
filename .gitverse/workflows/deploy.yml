@@ -68,18 +68,61 @@ jobs:
           TELEGRAM_BOT_USERNAME=${{ secrets.TELEGRAM_BOT_USERNAME }}
           EOF
 
-      - name: Prepare SSH key
+      - name: Prepare sing-box VLESS config
         run: |
+          mkdir -p sing-box
+          cat > sing-box/vless-outbound.json <<EOF
+          {
+            "type": "vless",
+            "tag": "proxy-out",
+            "server": "${{ secrets.PROXY_SERVER }}",
+            "server_port": ${{ secrets.PROXY_SERVER_PORT }},
+            "uuid": "${{ secrets.PROXY_UUID }}",
+            "tls": {
+              "enabled": true,
+              "server_name": "${{ secrets.PROXY_TLS_SERVER_NAME }}",
+              "alpn": "h2",
+              "utls": {
+                "enabled": true,
+                "fingerprint": "chrome"
+              },
+              "reality": {
+                "enabled": true,
+                "public_key": "${{ secrets.PROXY_REALITY_PUBLIC_KEY }}",
+                "short_id": "${{ secrets.PROXY_REALITY_SHORT_ID }}"
+              }
+            },
+            "transport": {
+              "type": "grpc",
+              "service_name": "${{ secrets.PROXY_GRPC_SERVICE_NAME }}",
+              "idle_timeout": "15s",
+              "ping_timeout": "15s"
+            },
+            "packet_encoding": "xudp"
+          }
+          EOF
+
+      - name: Prepare SSH key
+        shell: bash
+        run: |
+          set -euo pipefail
           mkdir -p ~/.ssh
-          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          printf '%s' "${DEPLOY_SSH_KEY}" | tr -d '\r' > ~/.ssh/deploy_key
+          if ! ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null 2>&1; then
+            printf '%b' "${DEPLOY_SSH_KEY}" | tr -d '\r' > ~/.ssh/deploy_key
+          fi
           chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -f ~/.ssh/deploy_key > /dev/null
           ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
 
       - name: Upload compose file
         run: |
-          ssh -i ~/.ssh/deploy_key "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" "mkdir -p ${{ secrets.DEPLOY_PATH }}"
+          ssh -i ~/.ssh/deploy_key "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" "mkdir -p ${{ secrets.DEPLOY_PATH }}/sing-box"
           scp -i ~/.ssh/deploy_key docker-compose.prod.yml "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ secrets.DEPLOY_PATH }}/docker-compose.yml"
           scp -i ~/.ssh/deploy_key .env.production "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ secrets.DEPLOY_PATH }}/.env"
+          scp -i ~/.ssh/deploy_key sing-box/vless-outbound.json "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ secrets.DEPLOY_PATH }}/sing-box/vless-outbound.json"
 
       - name: Deploy on server
         run: |

@@ -1,0 +1,28 @@
+{
+  "type": "vless",
+  "tag": "proxy-out",
+  "server": "example.com",
+  "server_port": 443,
+  "uuid": "00000000-0000-0000-0000-000000000000",
+  "tls": {
+    "enabled": true,
+    "server_name": "example.com",
+    "alpn": "h2",
+    "utls": {
+      "enabled": true,
+      "fingerprint": "chrome"
+    },
+    "reality": {
+      "enabled": true,
+      "public_key": "replace-with-reality-public-key",
+      "short_id": "replace-with-reality-short-id"
+    }
+  },
+  "transport": {
+    "type": "grpc",
+    "service_name": "replace-with-grpc-service-name",
+    "idle_timeout": "15s",
+    "ping_timeout": "15s"
+  },
+  "packet_encoding": "xudp"
+}
