@@ -21,7 +21,7 @@ jobs:
           sudo apt-get install -y buildah
 
       - name: Login to registry
-        run: echo "${REGISTRY_PASSWORD }" | buildah login "${REGISTRY_URL}" -u "${REGISTRY_LOGIN}" --password-stdin
+        run: echo "${REGISTRY_PASSWORD}" | buildah login "${REGISTRY_URL}" -u "${REGISTRY_LOGIN}" --password-stdin
         env:
           REGISTRY_URL: ${{ vars.REGISTRY_URL }}
           REGISTRY_LOGIN: ${{ secrets.REGISTRY_LOGIN }}
