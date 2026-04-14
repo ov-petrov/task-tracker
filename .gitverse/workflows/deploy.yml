@@ -21,7 +21,11 @@ jobs:
           sudo apt-get install -y buildah
 
       - name: Login to registry
-        run: echo "${{ secrets.REGISTRY_PASSWORD }}" | buildah login "${{ vars.REGISTRY_URL }}" -u "${{ secrets.REGISTRY_LOGIN }}" --password-stdin
+        run: echo "${REGISTRY_PASSWORD }" | buildah login "${REGISTRY_URL}" -u "${REGISTRY_LOGIN}" --password-stdin
+        env:
+          REGISTRY_URL: ${{ vars.REGISTRY_URL }}
+          REGISTRY_LOGIN: ${{ secrets.REGISTRY_LOGIN }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
 
       - name: Build and push Docker image
         run: |
