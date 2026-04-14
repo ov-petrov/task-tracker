@@ -10,6 +10,9 @@ env:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    env:
+      STORAGE_DRIVER: vfs
+      BUILDAH_ISOLATION: chroot
 
     steps:
       - name: Checkout repository
@@ -21,7 +24,7 @@ jobs:
           sudo apt-get install -y buildah
 
       - name: Login to registry
-        run: echo "${REGISTRY_PASSWORD}" | buildah login "${REGISTRY_URL}" -u "${REGISTRY_LOGIN}" --password-stdin
+        run: echo "${REGISTRY_PASSWORD}" | sudo buildah --storage-driver vfs login "${REGISTRY_URL}" -u "${REGISTRY_LOGIN}" --password-stdin
         env:
           REGISTRY_URL: ${{ vars.REGISTRY_URL }}
           REGISTRY_LOGIN: ${{ secrets.REGISTRY_LOGIN }}
@@ -29,9 +32,9 @@ jobs:
 
       - name: Build and push Docker image
         run: |
-          buildah --storage-driver vfs bud --isolation chroot --format docker -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .
-          buildah --storage-driver vfs push "$IMAGE_TAG"
-          buildah --storage-driver vfs push "$IMAGE_LATEST"
+          sudo buildah --storage-driver vfs bud --isolation chroot --format docker -t "$IMAGE_TAG" -t "$IMAGE_LATEST" .
+          sudo buildah --storage-driver vfs push "$IMAGE_TAG"
+          sudo buildah --storage-driver vfs push "$IMAGE_LATEST"
 
   deploy:
     runs-on: ubuntu-latest
