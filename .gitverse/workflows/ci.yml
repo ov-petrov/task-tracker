@@ -14,12 +14,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-          cache: 'gradle'
-
       - name: Build with Gradle
-        run: ./gradlew clean build --no-daemon
+        uses: docker://gradle:8.14.3-jdk21
+        with:
+          args: gradle clean build --no-daemon
