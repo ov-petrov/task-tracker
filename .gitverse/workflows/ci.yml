@@ -21,10 +21,5 @@ jobs:
           java-version: '21'
           cache: 'gradle'
 
-      - name: Setup Gradle
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gradle
-
       - name: Build with Gradle
-        run: gradle clean build
+        run: ./gradlew clean build --no-daemon
