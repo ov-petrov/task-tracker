@@ -15,7 +15,7 @@ FROM eclipse-temurin:21-jdk-alpine AS jre
 
 # Avoid pushing the large stock JRE layer that GitVerse/Qrator rejects with HTTP 413.
 RUN jlink \
-    --add-modules java.base,java.logging,java.sql,java.naming,java.management,jdk.management,java.instrument,java.xml,java.desktop,java.security.sasl,jdk.unsupported,jdk.crypto.ec \
+    --add-modules java.base,java.logging,java.sql,java.naming,java.management,jdk.management,java.instrument,java.xml,java.desktop,java.net.http,java.security.sasl,jdk.unsupported,jdk.crypto.ec \
     --strip-debug \
     --no-man-pages \
     --no-header-files \

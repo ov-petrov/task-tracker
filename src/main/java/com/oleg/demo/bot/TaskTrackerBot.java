@@ -1,22 +1,21 @@
 package com.oleg.demo.bot;
 
+import com.oleg.demo.ai.AiAssistantService;
+import com.oleg.demo.interaction.InteractionDirection;
+import com.oleg.demo.interaction.UserInteractionLogService;
 import com.oleg.demo.task.Task;
 import com.oleg.demo.task.TaskService;
 import com.oleg.demo.task.TaskStatus;
 import java.util.List;
 import org.springframework.stereotype.Component;
-import org.telegram.telegrambots.client.okhttp.OkHttpTelegramClient;
 import org.telegram.telegrambots.longpolling.BotSession;
 import org.telegram.telegrambots.longpolling.interfaces.LongPollingUpdateConsumer;
 import org.telegram.telegrambots.longpolling.starter.AfterBotRegistration;
 import org.telegram.telegrambots.longpolling.starter.SpringLongPollingBot;
 import org.telegram.telegrambots.longpolling.util.LongPollingSingleThreadUpdateConsumer;
-import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
-import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
-import org.telegram.telegrambots.meta.generics.TelegramClient;
 
 @Component
 public class TaskTrackerBot implements SpringLongPollingBot, LongPollingSingleThreadUpdateConsumer {
@@ -28,15 +27,23 @@ public class TaskTrackerBot implements SpringLongPollingBot, LongPollingSingleTh
     private static final String BUTTON_STATS = "📊 Статистика";
     private static final String BUTTON_HELP = "ℹ️ Помощь";
 
-    private final TelegramClient telegramClient;
     private final TelegramBotProperties properties;
     private final TaskService taskService;
+    private final AiAssistantService aiAssistantService;
+    private final UserInteractionLogService interactionLogService;
+    private final TelegramMessageSender messageSender;
 
-    public TaskTrackerBot(TelegramBotProperties properties, TaskService taskService) {
+    public TaskTrackerBot(TelegramBotProperties properties,
+                          TaskService taskService,
+                          AiAssistantService aiAssistantService,
+                          UserInteractionLogService interactionLogService,
+                          TelegramMessageSender messageSender) {
         this.properties = properties;
         this.taskService = taskService;
+        this.aiAssistantService = aiAssistantService;
+        this.interactionLogService = interactionLogService;
+        this.messageSender = messageSender;
         validateConfiguration(properties);
-        this.telegramClient = new OkHttpTelegramClient(properties.token());
     }
 
     @Override
@@ -63,7 +70,9 @@ public class TaskTrackerBot implements SpringLongPollingBot, LongPollingSingleTh
         Long chatId = update.getMessage().getChatId();
         String text = update.getMessage().getText().trim();
 
+        interactionLogService.log(chatId, InteractionDirection.USER, text);
         String response = handleInput(chatId, text);
+        interactionLogService.log(chatId, InteractionDirection.BOT, response);
         sendMessage(chatId, response);
     }
 
@@ -83,6 +92,7 @@ public class TaskTrackerBot implements SpringLongPollingBot, LongPollingSingleTh
                         ℹ️ <b>Доступные команды</b>
 
                         <code>/add &lt;текст&gt;</code> — добавить задачу
+                        <code>/ai &lt;запрос&gt;</code> — спросить AI-помощника
                         <code>/list</code> — показать все задачи
                         <code>/pending</code> или <code>/todo</code> — показать активные задачи
                         <code>/done_list</code> — показать выполненные задачи
@@ -93,6 +103,7 @@ public class TaskTrackerBot implements SpringLongPollingBot, LongPollingSingleTh
 
                         ✨ Пример:
                         <code>/add Купить молоко</code>
+                        <code>/ai Разбей подготовку деплоя на шаги</code>
                         """;
             }
 
@@ -108,6 +119,10 @@ public class TaskTrackerBot implements SpringLongPollingBot, LongPollingSingleTh
             if (text.startsWith("/add ")) {
                 Task task = taskService.createTask(chatId, text.substring(5));
                 return "✅ <b>Задача добавлена</b>\n\n" + formatTaskLine(task);
+            }
+
+            if (text.startsWith("/ai ")) {
+                return "🤖 <b>AI-помощник</b>\n\n" + escapeHtml(aiAssistantService.ask(chatId, text.substring(4)));
             }
 
             if (text.equals("/list") || text.equals(BUTTON_LIST)) {
@@ -181,7 +196,11 @@ public class TaskTrackerBot implements SpringLongPollingBot, LongPollingSingleTh
 
     private String formatTaskLine(Task task) {
         String icon = task.getStatus() == TaskStatus.DONE ? "✅" : "⏳";
-        return icon + " <b>#" + task.getId() + "</b> " + escapeHtml(task.getDescription());
+        String line = icon + " <b>#" + task.getUserTaskNumber() + "</b> " + escapeHtml(task.getDescription());
+        if (task.getRemindAt() != null && task.getRemindedAt() == null) {
+            line += " ⏰";
+        }
+        return line;
     }
 
     private String formatStats(TaskService.TaskStats stats) {
@@ -203,16 +222,7 @@ public class TaskTrackerBot implements SpringLongPollingBot, LongPollingSingleTh
     }
 
     private void sendMessage(Long chatId, String text) {
-        try {
-            telegramClient.execute(SendMessage.builder()
-                    .chatId(chatId.toString())
-                    .text(text)
-                    .parseMode("HTML")
-                    .replyMarkup(buildKeyboard())
-                    .build());
-        } catch (TelegramApiException ex) {
-            throw new IllegalStateException("Failed to send Telegram message.", ex);
-        }
+        messageSender.sendMessage(chatId, text, buildKeyboard());
     }
 
     private ReplyKeyboardMarkup buildKeyboard() {

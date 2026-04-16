@@ -1,0 +1,176 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-add-user-task-numbers-and-reminders
+      author: codex
+      changes:
+        - addColumn:
+            tableName: tasks
+            columns:
+              - column:
+                  name: user_task_number
+                  type: BIGINT
+              - column:
+                  name: remind_at
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: reminded_at
+                  type: TIMESTAMP WITH TIME ZONE
+        - sql:
+            sql: |
+              UPDATE tasks
+              SET user_task_number = numbered.user_task_number
+              FROM (
+                SELECT id, ROW_NUMBER() OVER (PARTITION BY chat_id ORDER BY id) AS user_task_number
+                FROM tasks
+              ) numbered
+              WHERE tasks.id = numbered.id
+        - addNotNullConstraint:
+            tableName: tasks
+            columnName: user_task_number
+            columnDataType: BIGINT
+        - addUniqueConstraint:
+            tableName: tasks
+            columnNames: chat_id, user_task_number
+            constraintName: uq_tasks_chat_user_task_number
+        - createIndex:
+            tableName: tasks
+            indexName: idx_tasks_due_reminders
+            columns:
+              - column:
+                  name: status
+              - column:
+                  name: reminded_at
+              - column:
+                  name: remind_at
+
+  - changeSet:
+      id: 002-create-ai-prompts
+      author: codex
+      changes:
+        - createTable:
+            tableName: ai_prompts
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: code
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: content
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - insert:
+            tableName: ai_prompts
+            columns:
+              - column:
+                  name: code
+                  value: TASK_ASSISTANT
+              - column:
+                  name: content
+                  value: |
+                    Ты помощник Telegram task tracker. Отвечай по-русски, кратко и практично.
+                    Помогай разбирать задачи, планировать день, предлагать подзадачи и напоминания.
+                    Если пользователь просит добавить задачи, предложи короткий список задач.
+                    Если во фразе есть время, учитывай, что бот напоминает за 20 минут.
+              - column:
+                  name: active
+                  valueBoolean: true
+
+  - changeSet:
+      id: 002-create-ai-interactions
+      author: codex
+      changes:
+        - createTable:
+            tableName: ai_interactions
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: chat_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: prompt_code
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_message
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: model_response
+                  type: TEXT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 002-create-user-interaction-logs
+      author: codex
+      changes:
+        - createTable:
+            tableName: user_interaction_logs
+            columns:
+              - column:
+                  name: id
+                  type: BIGSERIAL
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: chat_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: direction
+                  type: VARCHAR(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: message_text
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: user_interaction_logs
+            indexName: idx_user_interaction_logs_chat_created
+            columns:
+              - column:
+                  name: chat_id
+              - column:
+                  name: created_at

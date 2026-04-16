@@ -3,14 +3,20 @@ package com.oleg.demo.task;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
 
-    List<Task> findAllByChatIdOrderByIdAsc(Long chatId);
+    List<Task> findAllByChatIdOrderByUserTaskNumberAsc(Long chatId);
 
-    List<Task> findAllByChatIdAndStatusOrderByIdAsc(Long chatId, TaskStatus status);
+    List<Task> findAllByChatIdAndStatusOrderByUserTaskNumberAsc(Long chatId, TaskStatus status);
 
-    Optional<Task> findByIdAndChatId(Long id, Long chatId);
+    Optional<Task> findByChatIdAndUserTaskNumber(Long chatId, Long userTaskNumber);
+
+    List<Task> findAllByStatusAndRemindedAtIsNullAndRemindAtLessThanEqual(TaskStatus status, java.time.OffsetDateTime now);
+
+    @Query("select coalesce(max(t.userTaskNumber), 0) from Task t where t.chatId = :chatId")
+    long findMaxUserTaskNumber(Long chatId);
 
     long countByChatId(Long chatId);
 

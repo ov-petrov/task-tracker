@@ -21,6 +21,9 @@ public class Task {
     @Column(name = "chat_id", nullable = false)
     private Long chatId;
 
+    @Column(name = "user_task_number", nullable = false)
+    private Long userTaskNumber;
+
     @Column(nullable = false, length = 255)
     private String description;
 
@@ -31,14 +34,23 @@ public class Task {
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
+    @Column(name = "remind_at")
+    private OffsetDateTime remindAt;
+
+    @Column(name = "reminded_at")
+    private OffsetDateTime remindedAt;
+
     protected Task() {
     }
 
-    public Task(Long chatId, String description, TaskStatus status, OffsetDateTime createdAt) {
+    public Task(Long chatId, Long userTaskNumber, String description, TaskStatus status,
+                OffsetDateTime createdAt, OffsetDateTime remindAt) {
         this.chatId = chatId;
+        this.userTaskNumber = userTaskNumber;
         this.description = description;
         this.status = status;
         this.createdAt = createdAt;
+        this.remindAt = remindAt;
     }
 
     public Long getId() {
@@ -47,6 +59,10 @@ public class Task {
 
     public Long getChatId() {
         return chatId;
+    }
+
+    public Long getUserTaskNumber() {
+        return userTaskNumber;
     }
 
     public String getDescription() {
@@ -61,7 +77,19 @@ public class Task {
         return createdAt;
     }
 
+    public OffsetDateTime getRemindAt() {
+        return remindAt;
+    }
+
+    public OffsetDateTime getRemindedAt() {
+        return remindedAt;
+    }
+
     public void markDone() {
         this.status = TaskStatus.DONE;
+    }
+
+    public void markReminded(OffsetDateTime remindedAt) {
+        this.remindedAt = remindedAt;
     }
 }

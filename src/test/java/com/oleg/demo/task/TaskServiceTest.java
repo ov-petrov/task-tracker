@@ -1,10 +1,13 @@
 package com.oleg.demo.task;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,8 +31,8 @@ class TaskServiceTest {
 
     @Test
     void markDoneUpdatesStatus() {
-        Task task = new Task(1L, "test", TaskStatus.PENDING, java.time.OffsetDateTime.now());
-        when(taskRepository.findByIdAndChatId(5L, 1L)).thenReturn(Optional.of(task));
+        Task task = new Task(1L, 5L, "test", TaskStatus.PENDING, OffsetDateTime.now(), null);
+        when(taskRepository.findByChatIdAndUserTaskNumber(1L, 5L)).thenReturn(Optional.of(task));
 
         Task updatedTask = taskService.markDone(1L, 5L);
 
@@ -38,8 +41,8 @@ class TaskServiceTest {
 
     @Test
     void deleteTaskRemovesEntity() {
-        Task task = new Task(1L, "test", TaskStatus.PENDING, java.time.OffsetDateTime.now());
-        when(taskRepository.findByIdAndChatId(7L, 1L)).thenReturn(Optional.of(task));
+        Task task = new Task(1L, 7L, "test", TaskStatus.PENDING, OffsetDateTime.now(), null);
+        when(taskRepository.findByChatIdAndUserTaskNumber(1L, 7L)).thenReturn(Optional.of(task));
 
         taskService.deleteTask(1L, 7L);
 
@@ -65,5 +68,28 @@ class TaskServiceTest {
         assertEquals(5L, stats.total());
         assertEquals(3L, stats.pending());
         assertEquals(2L, stats.done());
+    }
+
+    @Test
+    void createTaskAssignsNextNumberPerChat() {
+        when(taskRepository.findMaxUserTaskNumber(10L)).thenReturn(2L);
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Task task = taskService.createTask(10L, "new task");
+
+        assertEquals(3L, task.getUserTaskNumber());
+        assertEquals("new task", task.getDescription());
+    }
+
+    @Test
+    void createTaskExtractsReminderTwentyMinutesBeforeTaskTime() {
+        when(taskRepository.findMaxUserTaskNumber(10L)).thenReturn(0L);
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Task task = taskService.createTask(10L, "отвести ребенка на занятие к 18.10");
+
+        assertNotNull(task.getRemindAt());
+        assertEquals(17, task.getRemindAt().getHour());
+        assertEquals(50, task.getRemindAt().getMinute());
     }
 }

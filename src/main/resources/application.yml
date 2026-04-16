@@ -16,11 +16,25 @@ spring:
     open-in-view: false
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
+  ai:
+    model:
+      chat: openai
+    openai:
+      base-url: ${AI_MODEL_URL:https://api.openai.com}
+      api-key: ${AI_MODEL_API_KEY:dummy}
 
 telegram:
   bot:
     token: ${TELEGRAM_BOT_TOKEN:}
     username: ${TELEGRAM_BOT_USERNAME:}
+
+ai:
+  model:
+    url: ${AI_MODEL_URL:}
+    api-key: ${AI_MODEL_API_KEY:}
+
+reminders:
+  poll-interval-ms: ${REMINDERS_POLL_INTERVAL_MS:60000}
 
 management:
   endpoints:

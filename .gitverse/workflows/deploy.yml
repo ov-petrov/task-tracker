@@ -66,6 +66,8 @@ jobs:
           DB_URL=jdbc:postgresql://postgres:5432/task_tracker
           TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_BOT_USERNAME=${{ secrets.TELEGRAM_BOT_USERNAME }}
+          AI_MODEL_URL=${{ secrets.AI_MODEL_URL }}
+          AI_MODEL_API_KEY=${{ secrets.AI_MODEL_API_KEY }}
           EOF
 
       - name: Prepare sing-box VLESS config
