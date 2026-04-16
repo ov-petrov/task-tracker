@@ -22,6 +22,9 @@ spring:
     openai:
       base-url: ${AI_MODEL_URL:https://api.openai.com}
       api-key: ${AI_MODEL_API_KEY:dummy}
+      chat:
+        options:
+          model: ${AI_MODEL_NAME:gpt-4o-mini}
 
 telegram:
   bot:
@@ -31,6 +34,7 @@ telegram:
 ai:
   model:
     url: ${AI_MODEL_URL:}
+    name: ${AI_MODEL_NAME:}
     api-key: ${AI_MODEL_API_KEY:}
 
 reminders:

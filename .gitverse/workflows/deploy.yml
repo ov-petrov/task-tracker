@@ -67,6 +67,7 @@ jobs:
           TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_BOT_USERNAME=${{ secrets.TELEGRAM_BOT_USERNAME }}
           AI_MODEL_URL=${{ secrets.AI_MODEL_URL }}
+          AI_MODEL_NAME=${{ secrets.AI_MODEL_NAME }}
           AI_MODEL_API_KEY=${{ secrets.AI_MODEL_API_KEY }}
           EOF
 
