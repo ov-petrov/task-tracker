@@ -22,7 +22,7 @@ spring:
     model:
       chat: openai
     openai:
-      base-url: ${AI_MODEL_URL:https://foundation-models.api.cloud.ru/v1}
+      base-url: ${AI_MODEL_URL:https://foundation-models.api.cloud.ru}
       api-key: ${AI_MODEL_API_KEY:dummy}
       chat:
         options:
@@ -35,7 +35,7 @@ telegram:
 
 ai:
   model:
-    url: ${AI_MODEL_URL:https://foundation-models.api.cloud.ru/v1}
+    url: ${AI_MODEL_URL:https://foundation-models.api.cloud.ru}
     name: ${AI_MODEL_NAME:Qwen/Qwen3-Coder-Next}
     api-key: ${AI_MODEL_API_KEY:}
 
