@@ -16,6 +16,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate deploy branch
+        run: |
+          test "${{ gitverse.ref_name }}" = "main"
+
       - name: Prepare Docker auth for Kaniko
         shell: bash
         run: |
