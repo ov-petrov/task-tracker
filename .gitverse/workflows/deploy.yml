@@ -4,9 +4,10 @@ on:
   workflow_dispatch:
 
 env:
-  REGISTRY_HOST: gitverse.ru
-  IMAGE_TAG: gitverse.ru/${{ gitverse.repository }}:${{ gitverse.sha }}
-  IMAGE_LATEST: gitverse.ru/${{ gitverse.repository }}:latest
+  REGISTRY_HOST: docker.io
+  REGISTRY_AUTH_HOST: https://index.docker.io/v1/
+  IMAGE_TAG: docker.io/gavrik147/task-tracker:${{ gitverse.sha }}
+  IMAGE_LATEST: docker.io/gavrik147/task-tracker:latest
 
 jobs:
   build-and-push:
@@ -36,7 +37,7 @@ jobs:
           }
           EOF
         env:
-          REGISTRY_URL: ${{ env.REGISTRY_HOST }}
+          REGISTRY_URL: ${{ env.REGISTRY_AUTH_HOST }}
           REGISTRY_LOGIN: ${{ secrets.REGISTRY_LOGIN }}
           REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
 
