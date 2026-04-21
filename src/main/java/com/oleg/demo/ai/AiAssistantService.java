@@ -1,5 +1,6 @@
 package com.oleg.demo.ai;
 
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,13 +18,16 @@ public class AiAssistantService {
     private final AiPromptRepository promptRepository;
     private final AiInteractionRepository interactionRepository;
     private final AiChatGateway aiChatGateway;
+    private final Clock clock;
 
     public AiAssistantService(AiPromptRepository promptRepository,
                               AiInteractionRepository interactionRepository,
-                              AiChatGateway aiChatGateway) {
+                              AiChatGateway aiChatGateway,
+                              Clock clock) {
         this.promptRepository = promptRepository;
         this.interactionRepository = interactionRepository;
         this.aiChatGateway = aiChatGateway;
+        this.clock = clock;
     }
 
     @Transactional
@@ -43,7 +47,7 @@ public class AiAssistantService {
                 TASK_ASSISTANT_PROMPT,
                 normalizedMessage,
                 response,
-                OffsetDateTime.now()
+                OffsetDateTime.now(clock)
         ));
         return response;
     }

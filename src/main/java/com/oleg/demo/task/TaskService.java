@@ -1,5 +1,8 @@
 package com.oleg.demo.task;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -13,12 +16,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class TaskService {
 
     private static final Pattern REMINDER_TIME_PATTERN = Pattern.compile(
-            "(?iu)(?:^|\\s)(?:к|в)\\s+(\\d{1,2})[.:](\\d{2})(?:\\s|$)");
+            "(?iu)(?:^|\\s)(?:к|в)\\s+(\\d{1,2})[.:](\\d{2})(?=$|\\s|[.,;!?])");
+    private static final Pattern REMINDER_DAY_PATTERN = Pattern.compile("(?iu)(?:^|\\s|[(),.;:!?-])(сегодня|завтра)(?=$|\\s|[(),.;:!?-])");
+    private static final Pattern REMINDER_OFFSET_PATTERN = Pattern.compile(
+            "(?iu)(?:^|\\s|[(),.;:!?-])за\\s+(\\d{1,3})\\s+(мин(?:ут\\p{L}*)?|час\\p{L}*)(?=$|\\s|[(),.;:!?-])");
 
     private final TaskRepository taskRepository;
+    private final Clock clock;
 
-    public TaskService(TaskRepository taskRepository) {
+    public TaskService(TaskRepository taskRepository, Clock clock) {
         this.taskRepository = taskRepository;
+        this.clock = clock;
     }
 
     @Transactional
@@ -28,7 +36,7 @@ public class TaskService {
             throw new IllegalArgumentException("Task description must not be empty.");
         }
 
-        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now(clock);
         Long userTaskNumber = taskRepository.findMaxUserTaskNumber(chatId) + 1;
         OffsetDateTime remindAt = resolveReminderTime(normalizedDescription, now).orElse(null);
 
@@ -108,15 +116,48 @@ public class TaskService {
             return Optional.empty();
         }
 
-        OffsetDateTime taskTime = now
+        LocalDate taskDate = resolveTaskDate(description, now.toLocalDate());
+        OffsetDateTime taskTime = now.with(taskDate)
                 .withHour(hour)
                 .withMinute(minute)
                 .withSecond(0)
                 .withNano(0);
-        if (taskTime.isBefore(now)) {
+        if (!hasExplicitDay(description) && taskTime.isBefore(now)) {
             taskTime = taskTime.plusDays(1);
         }
 
-        return Optional.of(taskTime.minusMinutes(20).truncatedTo(ChronoUnit.MINUTES));
+        return Optional.of(taskTime.minus(resolveReminderOffset(description)).truncatedTo(ChronoUnit.MINUTES));
+    }
+
+    private Duration resolveReminderOffset(String description) {
+        Matcher matcher = REMINDER_OFFSET_PATTERN.matcher(description);
+        if (!matcher.find()) {
+            return Duration.ofMinutes(20);
+        }
+
+        long amount = Long.parseLong(matcher.group(1));
+        String unit = matcher.group(2).toLowerCase();
+
+        if (unit.startsWith("час")) {
+            return Duration.ofHours(amount);
+        }
+        return Duration.ofMinutes(amount);
+    }
+
+    private LocalDate resolveTaskDate(String description, LocalDate today) {
+        Matcher matcher = REMINDER_DAY_PATTERN.matcher(description);
+        if (!matcher.find()) {
+            return today;
+        }
+
+        String dayToken = matcher.group(1).toLowerCase();
+        if ("завтра".equals(dayToken)) {
+            return today.plusDays(1);
+        }
+        return today;
+    }
+
+    private boolean hasExplicitDay(String description) {
+        return REMINDER_DAY_PATTERN.matcher(description).find();
     }
 }

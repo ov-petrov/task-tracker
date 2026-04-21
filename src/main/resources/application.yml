@@ -47,3 +47,6 @@ management:
     web:
       exposure:
         include: health,info
+
+app:
+  time-zone: ${APP_TIME_ZONE:Europe/Moscow}

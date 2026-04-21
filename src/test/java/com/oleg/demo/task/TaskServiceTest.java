@@ -7,11 +7,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -21,16 +23,16 @@ class TaskServiceTest {
     @Mock
     private TaskRepository taskRepository;
 
-    @InjectMocks
-    private TaskService taskService;
-
     @Test
     void createTaskRejectsBlankDescription() {
+        TaskService taskService = serviceAt("2026-04-21T10:00:00Z");
+
         assertThrows(IllegalArgumentException.class, () -> taskService.createTask(1L, "   "));
     }
 
     @Test
     void markDoneUpdatesStatus() {
+        TaskService taskService = serviceAt("2026-04-21T10:00:00Z");
         Task task = new Task(1L, 5L, "test", TaskStatus.PENDING, OffsetDateTime.now(), null);
         when(taskRepository.findByChatIdAndUserTaskNumber(1L, 5L)).thenReturn(Optional.of(task));
 
@@ -41,6 +43,7 @@ class TaskServiceTest {
 
     @Test
     void deleteTaskRemovesEntity() {
+        TaskService taskService = serviceAt("2026-04-21T10:00:00Z");
         Task task = new Task(1L, 7L, "test", TaskStatus.PENDING, OffsetDateTime.now(), null);
         when(taskRepository.findByChatIdAndUserTaskNumber(1L, 7L)).thenReturn(Optional.of(task));
 
@@ -51,6 +54,7 @@ class TaskServiceTest {
 
     @Test
     void clearDoneTasksReturnsDeletedCount() {
+        TaskService taskService = serviceAt("2026-04-21T10:00:00Z");
         when(taskRepository.deleteByChatIdAndStatus(1L, TaskStatus.DONE)).thenReturn(3L);
 
         long deleted = taskService.clearDoneTasks(1L);
@@ -60,6 +64,7 @@ class TaskServiceTest {
 
     @Test
     void getStatsReturnsExpectedCounters() {
+        TaskService taskService = serviceAt("2026-04-21T10:00:00Z");
         when(taskRepository.countByChatId(1L)).thenReturn(5L);
         when(taskRepository.countByChatIdAndStatus(1L, TaskStatus.DONE)).thenReturn(2L);
 
@@ -72,6 +77,7 @@ class TaskServiceTest {
 
     @Test
     void createTaskAssignsNextNumberPerChat() {
+        TaskService taskService = serviceAt("2026-04-21T10:00:00Z");
         when(taskRepository.findMaxUserTaskNumber(10L)).thenReturn(2L);
         when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -83,6 +89,7 @@ class TaskServiceTest {
 
     @Test
     void createTaskExtractsReminderTwentyMinutesBeforeTaskTime() {
+        TaskService taskService = serviceAt("2026-04-21T10:00:00Z");
         when(taskRepository.findMaxUserTaskNumber(10L)).thenReturn(0L);
         when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -91,5 +98,38 @@ class TaskServiceTest {
         assertNotNull(task.getRemindAt());
         assertEquals(17, task.getRemindAt().getHour());
         assertEquals(50, task.getRemindAt().getMinute());
+    }
+
+    @Test
+    void createTaskExtractsReminderFifteenMinutesBeforeTodayTime() {
+        TaskService taskService = serviceAt("2026-04-21T12:00:00Z");
+        when(taskRepository.findMaxUserTaskNumber(10L)).thenReturn(0L);
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Task task = taskService.createTask(10L, "сегодня в 14.30, напомни за 15 минут до события");
+
+        assertNotNull(task.getRemindAt());
+        assertEquals(14, task.getRemindAt().getHour());
+        assertEquals(15, task.getRemindAt().getMinute());
+        assertEquals(21, task.getRemindAt().getDayOfMonth());
+    }
+
+    @Test
+    void createTaskExtractsReminderForTomorrowTime() {
+        TaskService taskService = serviceAt("2026-04-21T22:00:00Z");
+        when(taskRepository.findMaxUserTaskNumber(10L)).thenReturn(0L);
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Task task = taskService.createTask(10L, "завтра в 09:00 позвонить врачу");
+
+        assertNotNull(task.getRemindAt());
+        assertEquals(8, task.getRemindAt().getHour());
+        assertEquals(40, task.getRemindAt().getMinute());
+        assertEquals(22, task.getRemindAt().getDayOfMonth());
+    }
+
+    private TaskService serviceAt(String timestamp) {
+        Clock clock = Clock.fixed(Instant.parse(timestamp), ZoneOffset.UTC);
+        return new TaskService(taskRepository, clock);
     }
 }
