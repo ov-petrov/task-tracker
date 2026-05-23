@@ -27,6 +27,9 @@ class AiAssistantServiceTest {
     @Mock
     private AiChatGateway aiChatGateway;
 
+    @Mock
+    private AiContextService aiContextService;
+
     @Test
     void askRejectsBlankMessage() {
         AiAssistantService aiAssistantService = serviceAt("2026-04-21T10:00:00Z");
@@ -37,16 +40,18 @@ class AiAssistantServiceTest {
     void askCallsModelAndStoresInteraction() {
         AiAssistantService aiAssistantService = serviceAt("2026-04-21T10:00:00Z");
         when(promptRepository.findByCodeAndActiveTrue("TASK_ASSISTANT")).thenReturn(Optional.empty());
-        when(aiChatGateway.ask(any(String.class), any(String.class))).thenReturn("answer");
+        when(aiContextService.buildContext(1L)).thenReturn("context");
+        when(aiChatGateway.ask(any(String.class), any(String.class), any(String.class))).thenReturn("answer");
 
         String answer = aiAssistantService.ask(1L, "plan my day");
 
         assertEquals("answer", answer);
         verify(interactionRepository).save(any(AiInteraction.class));
+        verify(aiChatGateway).ask(any(String.class), any(String.class), any(String.class));
     }
 
     private AiAssistantService serviceAt(String timestamp) {
         Clock clock = Clock.fixed(Instant.parse(timestamp), ZoneOffset.UTC);
-        return new AiAssistantService(promptRepository, interactionRepository, aiChatGateway, clock);
+        return new AiAssistantService(promptRepository, interactionRepository, aiChatGateway, aiContextService, clock);
     }
 }

@@ -17,7 +17,7 @@ public class SpringAiChatGateway implements AiChatGateway {
     }
 
     @Override
-    public String ask(String systemPrompt, String userMessage) {
+    public String ask(String systemPrompt, String contextBlock, String userMessage) {
         if (!properties.configured()) {
             throw new IllegalStateException("AI model URL and API key are not configured.");
         }
@@ -27,11 +27,27 @@ public class SpringAiChatGateway implements AiChatGateway {
             throw new IllegalStateException("Spring AI chat model is not configured.");
         }
 
+        String composedUserMessage = composeUserMessage(contextBlock, userMessage);
+
         return builder.build()
                 .prompt()
                 .system(systemPrompt)
-                .user(userMessage)
+                .user(composedUserMessage)
                 .call()
                 .content();
+    }
+
+    private String composeUserMessage(String contextBlock, String userMessage) {
+        if (contextBlock == null || contextBlock.isBlank()) {
+            return userMessage;
+        }
+
+        return """
+                Контекст пользователя:
+                %s
+
+                Новый запрос пользователя:
+                %s
+                """.formatted(contextBlock, userMessage);
     }
 }

@@ -18,15 +18,18 @@ public class AiAssistantService {
     private final AiPromptRepository promptRepository;
     private final AiInteractionRepository interactionRepository;
     private final AiChatGateway aiChatGateway;
+    private final AiContextService aiContextService;
     private final Clock clock;
 
     public AiAssistantService(AiPromptRepository promptRepository,
                               AiInteractionRepository interactionRepository,
                               AiChatGateway aiChatGateway,
+                              AiContextService aiContextService,
                               Clock clock) {
         this.promptRepository = promptRepository;
         this.interactionRepository = interactionRepository;
         this.aiChatGateway = aiChatGateway;
+        this.aiContextService = aiContextService;
         this.clock = clock;
     }
 
@@ -41,7 +44,8 @@ public class AiAssistantService {
                 .map(AiPrompt::getContent)
                 .orElse(FALLBACK_PROMPT);
 
-        String response = aiChatGateway.ask(prompt, normalizedMessage);
+        String context = aiContextService.buildContext(chatId);
+        String response = aiChatGateway.ask(buildSystemPrompt(prompt), context, normalizedMessage);
         interactionRepository.save(new AiInteraction(
                 chatId,
                 TASK_ASSISTANT_PROMPT,
@@ -50,5 +54,14 @@ public class AiAssistantService {
                 OffsetDateTime.now(clock)
         ));
         return response;
+    }
+
+    private String buildSystemPrompt(String prompt) {
+        return prompt + """
+
+                Используй структурный контекст пользователя как источник истины для задач и напоминаний.
+                Не выдумывай задачи или напоминания, которых нет в контексте.
+                Если данных в контексте не хватает, прямо скажи об этом.
+                """;
     }
 }

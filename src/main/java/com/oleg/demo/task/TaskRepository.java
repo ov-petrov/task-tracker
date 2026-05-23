@@ -1,7 +1,9 @@
 package com.oleg.demo.task;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -10,6 +12,11 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     List<Task> findAllByChatIdOrderByUserTaskNumberAsc(Long chatId);
 
     List<Task> findAllByChatIdAndStatusOrderByUserTaskNumberAsc(Long chatId, TaskStatus status);
+
+    List<Task> findAllByChatIdAndStatusOrderByCreatedAtDesc(Long chatId, TaskStatus status, Pageable pageable);
+
+    List<Task> findAllByChatIdAndStatusAndRemindedAtIsNullAndRemindAtGreaterThanEqualOrderByRemindAtAsc(
+            Long chatId, TaskStatus status, OffsetDateTime remindAt, Pageable pageable);
 
     Optional<Task> findByChatIdAndUserTaskNumber(Long chatId, Long userTaskNumber);
 

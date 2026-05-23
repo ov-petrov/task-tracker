@@ -40,4 +40,20 @@ public class UserInteractionLog {
         this.messageText = messageText;
         this.createdAt = createdAt;
     }
+
+    public Long getChatId() {
+        return chatId;
+    }
+
+    public InteractionDirection getDirection() {
+        return direction;
+    }
+
+    public String getMessageText() {
+        return messageText;
+    }
+
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
+    }
 }
